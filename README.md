@@ -67,7 +67,7 @@ Pass `recheckKey` a value that changes after each load, such as the number of it
 
 By default the observer has no height, and the callback fires once each time it scrolls into view.
 
-If you give it a height with `className` or `style`, it crosses each of the three default thresholds as it scrolls in and out, and the callback fires on every one: 3 times on the way in. Set `oncePerVisit` to get one call each time it comes into view.
+If you give it a height with `className` or `style`, the callback fires each time it crosses one of the three default thresholds while visible. In Chrome that was 3 calls on the way in and 2 on the way out. Set `oncePerVisit` to get one call each time it comes into view.
 
 ```jsx
 <ScrollObserver

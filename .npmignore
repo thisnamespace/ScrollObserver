@@ -4,3 +4,5 @@ test
 .github
 .babelrc
 webpack.config.js
+AGENTS.md
+CLAUDE.md

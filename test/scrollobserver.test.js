@@ -4,6 +4,7 @@ const assert = require('node:assert');
 const React = require('react');
 const TestRenderer = require('react-test-renderer');
 const ScrollObserver = require('../index.js').default;
+const { useScrollObserver } = require('../index.js');
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const act = React.act || TestRenderer.act;
@@ -139,4 +140,152 @@ test('renders a bare div by default and applies className and style', () => {
   const styled = mount({ className: 'sentinel', style: { height: 1 } }).toJSON();
   assert.strictEqual(styled.props.className, 'sentinel');
   assert.deepStrictEqual(styled.props.style, { height: 1 });
+});
+
+test('by default still fires on every threshold crossed, as before', () => {
+  let calls = 0;
+  mount({ callback: () => calls++, loadMore: true });
+  observers[0].fire(true);
+  observers[0].fire(true);
+  observers[0].fire(true);
+  assert.strictEqual(calls, 3);
+});
+
+test('oncePerVisit: fires once however many thresholds are crossed', () => {
+  let calls = 0;
+  mount({ callback: () => calls++, loadMore: true, oncePerVisit: true });
+  observers[0].fire(true);
+  observers[0].fire(true);
+  observers[0].fire(true);
+  assert.strictEqual(calls, 1);
+});
+
+test('oncePerVisit: fires again after the element leaves and comes back', () => {
+  let calls = 0;
+  mount({ callback: () => calls++, loadMore: true, oncePerVisit: true });
+  observers[0].fire(true);
+  observers[0].fire(false);
+  observers[0].fire(true);
+  assert.strictEqual(calls, 2);
+});
+
+test('oncePerVisit: a crossing skipped while loadMore was false does not use up the visit', () => {
+  let calls = 0;
+  const callback = () => calls++;
+  const renderer = mount({ callback, loadMore: false, oncePerVisit: true });
+  observers[0].fire(true);
+  assert.strictEqual(calls, 0);
+  update(renderer, { callback, loadMore: true, oncePerVisit: true });
+  observers[0].fire(true);
+  observers[0].fire(true);
+  assert.strictEqual(calls, 1);
+});
+
+// A minimal component that uses the hook the way the README shows.
+function HookRow(props) {
+  const ref = useScrollObserver(props.options);
+  return React.createElement('div', { ref });
+}
+
+function mountHook(options) {
+  let renderer;
+  act(() => {
+    renderer = TestRenderer.create(React.createElement(HookRow, { options }), {
+      createNodeMock: () => ({})
+    });
+  });
+  return renderer;
+}
+
+function updateHook(renderer, options) {
+  act(() => {
+    renderer.update(React.createElement(HookRow, { options }));
+  });
+}
+
+test('hook: observes the element with the default options', () => {
+  mountHook({});
+  assert.strictEqual(observers.length, 1);
+  assert.deepStrictEqual(observers[0].options, {
+    root: null,
+    rootMargin: '0px',
+    threshold: [0.1, 0.5, 1.0]
+  });
+  assert.strictEqual(observers[0].targets.length, 1);
+});
+
+test('hook: works with no options at all', () => {
+  let renderer;
+  function Bare() {
+    return React.createElement('div', { ref: useScrollObserver() });
+  }
+  act(() => {
+    renderer = TestRenderer.create(React.createElement(Bare), {
+      createNodeMock: () => ({})
+    });
+  });
+  observers[0].fire(true);
+  act(() => renderer.unmount());
+});
+
+test('hook: fires without loadMore, once per visit', () => {
+  let calls = 0;
+  mountHook({ callback: () => calls++ });
+  observers[0].fire(true);
+  observers[0].fire(true);
+  assert.strictEqual(calls, 1);
+  observers[0].fire(false);
+  observers[0].fire(true);
+  assert.strictEqual(calls, 2);
+});
+
+test('hook: loadMore false stops the callback', () => {
+  let calls = 0;
+  mountHook({ callback: () => calls++, loadMore: false });
+  observers[0].fire(true);
+  assert.strictEqual(calls, 0);
+});
+
+test('hook: uses the newest callback without rebuilding the observer', () => {
+  let first = 0;
+  let second = 0;
+  const renderer = mountHook({ callback: () => first++, threshold: [0, 1] });
+  updateHook(renderer, { callback: () => second++, threshold: [0, 1] });
+  assert.strictEqual(observers.length, 1);
+  observers[0].fire(true);
+  assert.strictEqual(first, 0);
+  assert.strictEqual(second, 1);
+});
+
+test('hook: passes root, rootMargin and threshold to the observer', () => {
+  const root = {};
+  mountHook({ root, rootMargin: '200px', threshold: 0 });
+  assert.strictEqual(observers[0].options.root, root);
+  assert.strictEqual(observers[0].options.rootMargin, '200px');
+  assert.strictEqual(observers[0].options.threshold, 0);
+});
+
+test('hook: checks again when recheckKey changes', () => {
+  let calls = 0;
+  const callback = () => calls++;
+  const renderer = mountHook({ callback, recheckKey: 15 });
+  observers[0].fire(true);
+  updateHook(renderer, { callback, recheckKey: 30 });
+  assert.strictEqual(observers.length, 2);
+  assert.strictEqual(observers[0].disconnected, true);
+  observers[1].fire(true);
+  assert.strictEqual(calls, 2);
+});
+
+test('hook: disconnects on unmount', () => {
+  const renderer = mountHook({});
+  act(() => renderer.unmount());
+  assert.strictEqual(observers[0].disconnected, true);
+});
+
+test('hook: mounts and unmounts where IntersectionObserver is missing', () => {
+  delete globalThis.IntersectionObserver;
+  const renderer = mountHook({ callback: () => {} });
+  assert.strictEqual(observers.length, 0);
+  act(() => renderer.unmount());
 });

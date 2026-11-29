@@ -44,6 +44,7 @@ Every prop is optional.
 | `root` | `Element` or `null` | `null` | Scroll container to observe against. `null` is the browser viewport. |
 | `threshold` | `number` or `number[]` | `[0.1, 0.5, 1.0]` | Passed to `IntersectionObserver`. |
 | `className`, `style` | | none | Applied to the observer's `div`. |
+| `oncePerVisit` | `boolean` | `false` | See "How often the callback fires". |
 | `recheckKey` | any | none | See below. |
 
 `root`, `rootMargin` and `threshold` are the [IntersectionObserver options](https://developer.mozilla.org/en-US/docs/Web/API/IntersectionObserver/IntersectionObserver#options).
@@ -62,9 +63,56 @@ Pass `recheckKey` a value that changes after each load, such as the number of it
 />
 ```
 
+### How often the callback fires
+
+By default the observer has no height, and the callback fires once each time it scrolls into view.
+
+If you give it a height with `className` or `style`, it crosses each of the three default thresholds as it scrolls in and out, and the callback fires on every one: 3 times on the way in. Set `oncePerVisit` to get one call each time it comes into view.
+
+```jsx
+<ScrollObserver
+    callback={fetchMoreRows}
+    loadMore={hasMore}
+    style={{ height: 200 }}
+    oncePerVisit
+/>
+```
+
 In browsers without `IntersectionObserver` the component renders and does nothing.
 
+## Hook
+
+`useScrollObserver` does the same job for an element you render yourself. It returns a ref.
+
+```jsx
+import { useScrollObserver } from '@thisnamespace/scrollobserver';
+
+function Rows({ rows, hasMore, fetchMoreRows }) {
+    const ref = useScrollObserver({
+        callback: fetchMoreRows,
+        loadMore: hasMore,
+        recheckKey: rows.length
+    });
+
+    return (
+        <ul>
+            {rows.map(row => <li key={row.id}>{row.name}</li>)}
+            <li ref={ref} />
+        </ul>
+    );
+}
+```
+
+It takes `callback`, `loadMore`, `root`, `rootMargin`, `threshold` and `recheckKey`, with the same meanings as the props above. Two things differ from the component:
+
+- `loadMore` defaults to `true`, so `useScrollObserver({ callback })` works without it.
+- The callback always fires once each time the element comes into view, whatever its height.
+
 ## Release History
+* 0.2.0
+    * New `useScrollObserver` hook
+    * New optional `oncePerVisit` prop
+    * Existing usage is unchanged
 * 0.1.0
     * Supports React 17, 18 and 19 as well as 16.8+
     * New optional props: `rootMargin`, `root`, `threshold`, `className`, `style`, `recheckKey`

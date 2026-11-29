@@ -1,7 +1,7 @@
 import * as React from 'react';
 
-export interface ScrollObserverProps {
-  /** Called when the observer scrolls into view while `loadMore` is true. */
+export interface ScrollObserverOptions {
+  /** Called when the observed element scrolls into view while `loadMore` is true. */
   callback?: () => void;
   /** Set to false to stop `callback` firing, e.g. when there is nothing left to load. */
   loadMore?: boolean;
@@ -11,14 +11,32 @@ export interface ScrollObserverProps {
   rootMargin?: string;
   /** Visibility ratios that trigger a check. Defaults to `[0.1, 0.5, 1.0]`. */
   threshold?: number | number[];
-  className?: string;
-  style?: React.CSSProperties;
   /**
    * When this value changes, the observer checks again and fires `callback`
-   * if it is still on screen. Pass something that changes after each load,
-   * such as the number of loaded items.
+   * if the element is still on screen. Pass something that changes after
+   * each load, such as the number of loaded items.
    */
   recheckKey?: unknown;
 }
 
+export interface ScrollObserverProps extends ScrollObserverOptions {
+  /**
+   * Call `callback` once each time the element comes into view, instead of
+   * on every threshold it crosses. Only matters if you give the element a
+   * height. Defaults to false.
+   */
+  oncePerVisit?: boolean;
+  className?: string;
+  style?: React.CSSProperties;
+}
+
 export default class ScrollObserver extends React.Component<ScrollObserverProps> {}
+
+/**
+ * Hook version of ScrollObserver. Returns a ref to attach to the element to
+ * observe. Takes the same options as the component. `loadMore` defaults to
+ * true, and `callback` runs once each time the element comes into view.
+ */
+export function useScrollObserver<T extends Element = Element>(
+  options?: ScrollObserverOptions
+): (node: T | null) => void;

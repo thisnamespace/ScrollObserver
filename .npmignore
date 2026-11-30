@@ -6,3 +6,4 @@ test
 webpack.config.js
 AGENTS.md
 CLAUDE.md
+tsconfig.json

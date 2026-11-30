@@ -134,6 +134,8 @@ Distributed under the MIT license. See ``LICENSE`` for more information.
 
 ## Contributing
 
+The source is TypeScript, in `src/index.tsx`. `npm run build` writes the published `index.js` (with Babel, through webpack) and `index.d.ts` (with `tsc`). Both are committed, and CI fails if they don't match the source. `npm run typecheck` checks the types without writing anything, and `npm test` builds and runs the tests.
+
 1. Fork it (<https://github.com/thisnamespace/ScrollObserver/fork>)
 2. Create your feature branch (`git checkout -b feature/fooBar`)
 3. Commit your changes (`git commit -am 'Add some fooBar'`)

@@ -26,6 +26,10 @@ jobs:
       - name: Use React ${{ matrix.react }}
         run: npm install --no-save --ignore-scripts react@${{ matrix.react }} react-test-renderer@${{ matrix.react }}
       - run: npm test
+      # npm test rebuilds index.js and index.d.ts from src. They are committed,
+      # so they must come out the same as what is in the repository.
+      - name: Built files match the source
+        run: git diff --exit-code -- index.js index.d.ts
 
   audit:
     runs-on: ubuntu-latest

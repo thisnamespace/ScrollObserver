@@ -4,7 +4,7 @@ const libraryName = pkg.name;
 module.exports = {
   // Keep the published bundle ES5, as it was with the previous toolchain
   target: ["web", "es5"],
-  entry: path.join(__dirname, "./src/index.js"),
+  entry: path.join(__dirname, "./src/index.tsx"),
   output: {
     path: path.join(__dirname, "./"),
     filename: "index.js",
@@ -17,7 +17,7 @@ module.exports = {
   module: {
     rules: [
       {
-        test: /\.(js|jsx)$/,
+        test: /\.(ts|tsx|js|jsx)$/,
         use: ["babel-loader"],
         include: path.resolve(__dirname, "src"),
         exclude: /node_modules/
@@ -25,6 +25,7 @@ module.exports = {
     ]
   },
   resolve: {
+    extensions: [".tsx", ".ts", ".js"],
     alias: {
       react: path.resolve(__dirname, "./node_modules/react"),
       "react-dom": path.resolve(__dirname, "./node_modules/react-dom")

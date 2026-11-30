@@ -1,9 +1,0 @@
-src
-demo
-test
-.github
-.babelrc
-webpack.config.js
-AGENTS.md
-CLAUDE.md
-tsconfig.json

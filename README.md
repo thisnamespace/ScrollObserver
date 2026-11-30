@@ -146,5 +146,5 @@ The source is TypeScript, in `src/index.tsx`. `npm run build` writes the publish
 [npm-image]: https://img.shields.io/npm/v/@thisnamespace/scrollobserver.svg?style=flat-square
 [npm-url]: https://www.npmjs.com/package/@thisnamespace/scrollobserver
 [npm-downloads]: https://img.shields.io/npm/dm/@thisnamespace/scrollobserver.svg?style=flat-square
-[building-image]: https://img.shields.io/github/actions/workflow/status/thisnamespace/ScrollObserver/ci.yml?branch=master&style=flat-square
+[building-image]: https://img.shields.io/github/actions/workflow/status/thisnamespace/ScrollObserver/ci.yml?branch=main&style=flat-square
 [scroll-url]: https://github.com/thisnamespace/ScrollObserver

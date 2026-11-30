@@ -1,0 +1,21 @@
+{
+  // Type-checks src and writes index.d.ts next to the built index.js. Babel,
+  // run by webpack, does the JavaScript; tsc only checks types and writes the
+  // declarations.
+  "compilerOptions": {
+    "target": "es2019",
+    "module": "preserve",
+    "jsx": "react",
+    "lib": ["dom", "es2019"],
+    "strict": true,
+    "skipLibCheck": true,
+    "types": [],
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": "src",
+    "declarationDir": "."
+  },
+  "include": ["src"],
+  // Listed so that the root, where index.d.ts goes, is not excluded along with it.
+  "exclude": ["node_modules"]
+}

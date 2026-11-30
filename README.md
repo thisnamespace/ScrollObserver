@@ -6,7 +6,7 @@
 
 Turn any container into an infinite scroll container or fire a function when reaching a particular part of a web page.
 
-This simple react component allows you convert any container into infinite scroll container by firing your callback function when it appears on screen, this same concept can be used to fire the same callback function when a it appears on screen without being an infinite scroll container.
+It's a React component that calls your callback when it scrolls into view. Put it at the end of a list and the callback loads the next rows. Put it anywhere else on a page and the callback runs when the reader gets that far.
 
 ## Installation
 
@@ -16,7 +16,7 @@ npm install @thisnamespace/scrollobserver --save
 
 ## Usage example
 
-For example you have a list of 100's of rows but you only want to load 15 at a time, create you list with your rows and the 'ScrollObserver' after it when the 'ScrollObserver' appears on screen the callback function will fire. When all the items have been fetched set 'loadMore' to false and the callback will no longer fire when the observer appears on screen.
+Say you have hundreds of rows and want to load 15 at a time. Render the rows, then put `ScrollObserver` after them. When it scrolls into view the callback fires, and you fetch the next 15. Once everything has been fetched, set `loadMore` to `false` and the callback stops firing.
 
 ```jsx
 import ScrollObserver from '@thisnamespace/scrollobserver';
@@ -126,7 +126,7 @@ It takes `callback`, `loadMore`, `root`, `rootMargin`, `threshold` and `recheckK
 
 ## Meta
 
-Michael Day – [@thisnamespace](https://twitter.com/thisnamesapce) – info@thisnamespace.com
+Michael Day – [thisnamespace.com](https://thisnamespace.com) – info@thisnamespace.com
 
 Distributed under the MIT license. See ``LICENSE`` for more information.
 
@@ -148,4 +148,3 @@ The source is TypeScript, in `src/index.tsx`. `npm run build` writes the publish
 [npm-downloads]: https://img.shields.io/npm/dm/@thisnamespace/scrollobserver.svg?style=flat-square
 [building-image]: https://img.shields.io/github/actions/workflow/status/thisnamespace/ScrollObserver/ci.yml?branch=master&style=flat-square
 [scroll-url]: https://github.com/thisnamespace/ScrollObserver
-[wiki]: https://github.com/yourname/yourproject/wiki

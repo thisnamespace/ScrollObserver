@@ -2,6 +2,7 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /
+    assignees: [thisnamespace]
     schedule:
       interval: monthly
     groups:
@@ -13,5 +14,6 @@ updates:
       - dependency-name: react-test-renderer
   - package-ecosystem: github-actions
     directory: /
+    assignees: [thisnamespace]
     schedule:
       interval: monthly

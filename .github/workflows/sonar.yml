@@ -1,0 +1,57 @@
+name: SonarQube
+
+# Sends the code, and the coverage from the tests, to SonarQube Cloud. The job
+# fails when the project's quality gate does.
+#
+# Two things have to be true outside this file, or the scan cannot run:
+#   1. A SONAR_TOKEN secret exists in this repository.
+#   2. Automatic Analysis is switched off for the project in SonarQube Cloud
+#      (Administration > Analysis Method). It cannot run alongside a scan from CI.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Read-only: the scanner reports to SonarQube Cloud, not to the repository.
+permissions:
+  contents: read
+
+concurrency:
+  group: sonar-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sonar:
+    name: SonarQube scan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # Actions are pinned to exact commits; the comment gives the release.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history: SonarQube works out what counts as new code from it.
+          fetch-depth: 0
+          persist-credentials: false
+
+      # Pull requests from forks and from Dependabot are not given secrets. Skip
+      # with a notice there, so a missing token is visible but does not fail a
+      # change that did nothing wrong.
+      - name: Check for the Sonar token
+        id: token
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -n "$SONAR_TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=SonarQube scan skipped::SONAR_TOKEN is not available to this run."
+          fi
+
+      - name: SonarQube scan
+        if: steps.token.outputs.present == 'true'
+        uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+        with:
+          # Wait for the quality gate and fail the job if it is red.
+          args: -Dsonar.qualitygate.wait=true
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

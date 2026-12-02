@@ -1,8 +1,8 @@
 name: Sonar export
 
-# Saves the project's open SonarQube Cloud findings as a build artifact: the
-# issues, the security hotspots, the quality gate's conditions and the headline
-# measures. It only reads from SonarQube Cloud.
+# Saves the project's open SonarQube Cloud findings as a build artifact, and
+# lists them in the job log: the issues, the security hotspots, the quality
+# gate's conditions and the headline measures. It only reads from SonarQube Cloud.
 #
 # Run it by hand from the Actions tab. It also runs on a pull request that
 # changes this file, which is how a change to it gets tested.
@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       branch:
-        description: Branch to report on. Leave empty for the project's main branch.
+        description: Branch to report on. Leave empty for main.
         required: false
         type: string
   pull_request:
@@ -32,7 +32,9 @@ jobs:
     env:
       SONAR_HOST: https://sonarcloud.io
       SONAR_PROJECT: thisnamespace_ScrollObserver
-      SONAR_BRANCH: ${{ inputs.branch }}
+      # Named, because the branch SonarQube Cloud treats as the project's main
+      # one can be an older default that is no longer scanned.
+      SONAR_BRANCH: ${{ inputs.branch || 'main' }}
     steps:
       # Pull requests from forks and from Dependabot are not given secrets. Skip
       # with a notice there, as the scan does.
@@ -128,6 +130,18 @@ jobs:
             echo
             echo "Security hotspots: $(jq length sonar-export/hotspots.json)"
           } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Not every client that can read a job log can download an artifact, so
+      # each finding is also printed here, one JSON object per line.
+      - name: List the findings in the log
+        if: steps.token.outputs.present == 'true'
+        run: |
+          jq -r '.[] | "SONAR_ISSUE " + ({rule, severity, type, file: (.component | sub("^[^:]*:"; "")), line, message, effort, tags} | tojson)' \
+            sonar-export/issues.json
+          jq -r '.[] | "SONAR_HOTSPOT " + ({rule: .ruleKey, risk: .vulnerabilityProbability, file: (.component | sub("^[^:]*:"; "")), line, message, status} | tojson)' \
+            sonar-export/hotspots.json
+          echo "SONAR_GATE $(jq -c . sonar-export/quality-gate.json 2>/dev/null || echo '{}')"
+          echo "SONAR_MEASURES $(jq -c . sonar-export/measures.json 2>/dev/null || echo '{}')"
 
       # Actions are pinned to exact commits; the comment gives the release.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -29,7 +29,7 @@ export interface ScrollObserverProps extends ScrollObserverOptions {
     style?: CSSProperties;
 }
 declare class ScrollObserver extends Component<ScrollObserverProps> {
-    private cmpRef;
+    private readonly cmpRef;
     private observer;
     constructor(props: ScrollObserverProps);
     componentDidMount(): void;

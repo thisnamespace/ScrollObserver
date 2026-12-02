@@ -1,0 +1,153 @@
+name: Sonar export
+
+# Saves the project's open SonarQube Cloud findings as a build artifact, and
+# lists them in the job log: the issues, the security hotspots, the quality
+# gate's conditions and the headline measures. It only reads from SonarQube Cloud.
+#
+# Run it by hand from the Actions tab. It also runs on a pull request that
+# changes this file, which is how a change to it gets tested.
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to report on. Leave empty for main.
+        required: false
+        type: string
+  pull_request:
+    paths:
+      - .github/workflows/sonar-export.yml
+
+# The job talks to SonarQube Cloud with its own token, not to the repository.
+permissions: {}
+
+concurrency:
+  group: sonar-export-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  export:
+    name: Export Sonar findings
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      SONAR_HOST: https://sonarcloud.io
+      SONAR_PROJECT: thisnamespace_ScrollObserver
+      # Named, because the branch SonarQube Cloud treats as the project's main
+      # one can be an older default that is no longer scanned.
+      SONAR_BRANCH: ${{ inputs.branch || 'main' }}
+    steps:
+      # Pull requests from forks and from Dependabot are not given secrets. Skip
+      # with a notice there, as the scan does.
+      - name: Check for the Sonar token
+        id: token
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          if [ -n "$SONAR_TOKEN" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=Sonar export skipped::SONAR_TOKEN is not available to this run."
+          fi
+
+      - name: Fetch the findings
+        if: steps.token.outputs.present == 'true'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p sonar-export
+
+          # get PATH PARAM... prints one API response.
+          get() {
+            local path=$1
+            shift
+            local args=()
+            for param in "$@"; do args+=(--data-urlencode "$param"); done
+            if [ -n "$SONAR_BRANCH" ]; then args+=(--data-urlencode "branch=$SONAR_BRANCH"); fi
+            curl --silent --show-error --fail-with-body --get \
+              --header "Authorization: Bearer $SONAR_TOKEN" \
+              "${args[@]}" "$SONAR_HOST/api/$path"
+          }
+
+          # paged PATH FILE FIELD PARAM... collects FIELD from every page into
+          # FILE. The API stops at 10,000 results, which is 20 pages of 500.
+          paged() {
+            local path=$1 out=$2 field=$3
+            shift 3
+            local page=1 total=0
+            : > pages.ndjson
+            while :; do
+              if ! get "$path" "$@" ps=500 "p=$page" > page.json; then
+                cat page.json
+                return 1
+              fi
+              jq -c ".$field[]" page.json >> pages.ndjson
+              total=$(jq '.paging.total // .total // 0' page.json)
+              if [ $((page * 500)) -ge "$total" ] || [ "$page" -ge 20 ]; then break; fi
+              page=$((page + 1))
+            done
+            jq -s . pages.ndjson > "$out"
+            echo "$path: saved $(jq length "$out") of $total"
+          }
+
+          # The issues are the point of the export, so a failure there fails the
+          # job. The other three are saved when they can be read.
+          paged issues/search sonar-export/issues.json issues \
+            "componentKeys=$SONAR_PROJECT" resolved=false
+
+          echo '[]' > sonar-export/hotspots.json
+          paged hotspots/search sonar-export/hotspots.json hotspots \
+            "projectKey=$SONAR_PROJECT" ||
+            echo "::warning title=Sonar export::The security hotspots could not be read."
+
+          get qualitygates/project_status "projectKey=$SONAR_PROJECT" \
+            > sonar-export/quality-gate.json ||
+            echo "::warning title=Sonar export::The quality gate could not be read."
+
+          metrics=bugs,vulnerabilities,code_smells,security_hotspots,coverage
+          metrics=$metrics,duplicated_lines_density,ncloc,new_violations
+          metrics=$metrics,new_coverage,new_duplicated_lines_density
+          get measures/component "component=$SONAR_PROJECT" "metricKeys=$metrics" \
+            > sonar-export/measures.json ||
+            echo "::warning title=Sonar export::The measures could not be read."
+
+          rm -f page.json pages.ndjson
+
+      - name: Summarise
+        if: steps.token.outputs.present == 'true'
+        run: |
+          {
+            echo "### Sonar findings for $SONAR_PROJECT"
+            echo
+            echo "Quality gate: $(jq -r '.projectStatus.status // "not read"' sonar-export/quality-gate.json)"
+            echo
+            echo "Open issues: $(jq length sonar-export/issues.json)"
+            echo
+            echo "| Severity | Type | Count |"
+            echo "|---|---|---|"
+            jq -r 'group_by([.severity, .type])[] | "| \(.[0].severity) | \(.[0].type) | \(length) |"' \
+              sonar-export/issues.json
+            echo
+            echo "Security hotspots: $(jq length sonar-export/hotspots.json)"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # Not every client that can read a job log can download an artifact, so
+      # each finding is also printed here, one JSON object per line.
+      - name: List the findings in the log
+        if: steps.token.outputs.present == 'true'
+        run: |
+          jq -r '.[] | "SONAR_ISSUE " + ({rule, severity, type, file: (.component | sub("^[^:]*:"; "")), line, message, effort, tags} | tojson)' \
+            sonar-export/issues.json
+          jq -r '.[] | "SONAR_HOTSPOT " + ({rule: .ruleKey, risk: .vulnerabilityProbability, file: (.component | sub("^[^:]*:"; "")), line, message, status} | tojson)' \
+            sonar-export/hotspots.json
+          echo "SONAR_GATE $(jq -c . sonar-export/quality-gate.json 2>/dev/null || echo '{}')"
+          echo "SONAR_MEASURES $(jq -c . sonar-export/measures.json 2>/dev/null || echo '{}')"
+
+      # Actions are pinned to exact commits; the comment gives the release.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.token.outputs.present == 'true'
+        with:
+          name: sonar-export
+          path: sonar-export/
+          if-no-files-found: error
+          retention-days: 7

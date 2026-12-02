@@ -1,5 +1,5 @@
 const pkg = require("./package.json");
-const path = require("path");
+const path = require("node:path");
 const libraryName = pkg.name;
 module.exports = {
   // Keep the published bundle ES5, as it was with the previous toolchain

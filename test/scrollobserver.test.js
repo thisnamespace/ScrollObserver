@@ -79,7 +79,7 @@ test('fires the callback only when intersecting and loadMore is set', () => {
 
 test('does not throw when intersecting without a callback', () => {
   mount({ loadMore: true });
-  observers[0].fire(true);
+  assert.doesNotThrow(() => observers[0].fire(true));
 });
 
 test('passes root, rootMargin and threshold to the observer', () => {
@@ -224,7 +224,7 @@ test('hook: works with no options at all', () => {
       createNodeMock: () => ({})
     });
   });
-  observers[0].fire(true);
+  assert.doesNotThrow(() => observers[0].fire(true));
   act(() => renderer.unmount());
 });
 

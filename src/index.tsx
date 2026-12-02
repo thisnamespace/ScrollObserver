@@ -87,7 +87,7 @@ function watch(
 class ScrollObserver extends Component<ScrollObserverProps> {
   // Type-only declarations: Babel removes them, so the built bundle is the same
   // as when this file was JavaScript.
-  private declare cmpRef: RefObject<HTMLDivElement>;
+  private declare readonly cmpRef: RefObject<HTMLDivElement>;
   private declare observer: IntersectionObserver | null;
 
   constructor(props: ScrollObserverProps) {

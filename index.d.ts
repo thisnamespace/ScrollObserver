@@ -37,7 +37,7 @@ declare class ScrollObserver extends Component<ScrollObserverProps> {
     componentWillUnmount(): void;
     private connect;
     private disconnect;
-    private onIntersecting;
+    private readonly onIntersecting;
     render(): ReactElement;
 }
 /**

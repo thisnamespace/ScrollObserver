@@ -6,6 +6,8 @@ body:
     attributes:
       value: |
         A run builds only what this spec asks for, and only after the owner adds `factory:ready`. If a field is unclear, the run asks one question here and stops.
+
+        Give the issue a title after `Spec:` that names the change. The run names its branch from it.
   - type: textarea
     id: habit
     attributes:
@@ -25,7 +27,6 @@ body:
     attributes:
       label: Checks
       description: The commands that must pass, and what each should print.
-      render: sh
     validations:
       required: true
   - type: textarea

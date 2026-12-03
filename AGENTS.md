@@ -21,6 +21,8 @@ Commit subjects follow [Conventional Commits](https://www.conventionalcommits.or
 
 Use `feat` or `fix` for anything an app using the package would notice, such as `fix(hook): Disconnect the observer on unmount`. A breaking change has `!` before the colon and a `BREAKING CHANGE:` footer that says what breaks. The backwards compatibility rule below still decides whether it may be made.
 
+When a commit holds a choice a reader would question, add a trailer that says who made it. `Human-Decision:` is a choice the owner made, and ends with where the owner said it: the issue, a review comment or the session. `Agent-Decision:` is a choice nobody had made, so the agent made it; say what was chosen and what was turned down. Most commits need neither. Never write `Human-Decision` for something the owner did not say.
+
 ## Backwards compatibility
 
 This is a published npm package, so this rule matters most here. The package ships `index.js` and `index.d.ts`. The component's props, the `useScrollObserver` hook and their types keep their names, defaults and behaviour. React `^16.8.6` to 19 stays supported, and CI tests each major version. A breaking change needs the owner to ask for it and a new major version.

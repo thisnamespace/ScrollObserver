@@ -135,7 +135,7 @@ class ScrollObserver extends Component<ScrollObserverProps> {
     }
   }
 
-  private onIntersecting = () => {
+  private readonly onIntersecting = () => {
     if (this.props.loadMore){
       if (this.props.callback){
         this.props.callback();

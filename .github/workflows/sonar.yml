@@ -4,7 +4,8 @@ name: SonarQube
 # fails when the project's quality gate does.
 #
 # Two things have to be true outside this file, or the scan cannot run:
-#   1. A SONAR_TOKEN secret exists in this repository.
+#   1. The project in SonarQube Cloud is bound to this repository. The job
+#      signs in through GitHub's OIDC token, so no secret is stored.
 #   2. Automatic Analysis is switched off for the project in SonarQube Cloud
 #      (Administration > Analysis Method). It cannot run alongside a scan from CI.
 on:
@@ -13,8 +14,10 @@ on:
   pull_request:
 
 # Read-only: the scanner reports to SonarQube Cloud, not to the repository.
+# id-token lets the job sign in to SonarQube Cloud without a stored secret.
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: sonar-${{ github.ref }}
@@ -33,19 +36,27 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      # Pull requests from forks and from Dependabot are not given secrets. Skip
-      # with a notice there, so a missing token is visible but does not fail a
-      # change that did nothing wrong.
-      - name: Check for the Sonar token
+      # Pull requests from forks and from Dependabot run with read-only
+      # permissions, so they cannot get the OIDC token the sign-in needs. Skip
+      # with a notice there, so the gap is visible but does not fail a change
+      # that did nothing wrong.
+      - name: Check this run can sign in to SonarQube Cloud
         id: token
         env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          FROM_FORK: ${{ github.event.pull_request.head.repo.fork }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
         run: |
-          if [ -n "$SONAR_TOKEN" ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
+          if [ "$FROM_FORK" = "true" ] || [ "$AUTHOR" = "dependabot[bot]" ]; then
+            echo "::notice title=SonarQube scan skipped::Pull requests from forks and from Dependabot cannot sign in to SonarQube Cloud."
           else
-            echo "::notice title=SonarQube scan skipped::SONAR_TOKEN is not available to this run."
+            echo "present=true" >> "$GITHUB_OUTPUT"
           fi
+
+      # Exchanges GitHub's OIDC token for a short-lived SonarQube token and
+      # puts it in SONAR_TOKEN for the scan.
+      - name: Sign in to SonarQube Cloud
+        if: steps.token.outputs.present == 'true'
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2
 
       - name: SonarQube scan
         if: steps.token.outputs.present == 'true'
@@ -53,5 +64,3 @@ jobs:
         with:
           # Wait for the quality gate and fail the job if it is red.
           args: -Dsonar.qualitygate.wait=true
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

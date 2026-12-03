@@ -17,8 +17,10 @@ on:
     paths:
       - .github/workflows/sonar-export.yml
 
-# The job talks to SonarQube Cloud with its own token, not to the repository.
-permissions: {}
+# The job talks to SonarQube Cloud, not to the repository. id-token lets it
+# sign in to SonarQube Cloud without a stored secret.
+permissions:
+  id-token: write
 
 concurrency:
   group: sonar-export-${{ github.ref }}
@@ -32,27 +34,21 @@ jobs:
     env:
       SONAR_HOST: https://sonarcloud.io
       SONAR_PROJECT: thisnamespace_ScrollObserver
+      # The token from the OIDC sign-in is an organization token, and the API
+      # asks for the organization on every call made with one.
+      SONAR_ORG: thisnamespace
       # Named, because the branch SonarQube Cloud treats as the project's main
       # one can be an older default that is no longer scanned.
       SONAR_BRANCH: ${{ inputs.branch || 'main' }}
     steps:
-      # Pull requests from forks and from Dependabot are not given secrets. Skip
-      # with a notice there, as the scan does.
-      - name: Check for the Sonar token
-        id: token
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: |
-          if [ -n "$SONAR_TOKEN" ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice title=Sonar export skipped::SONAR_TOKEN is not available to this run."
-          fi
+      # Signs in through GitHub's OIDC token, so no secret is stored. The
+      # short-lived token goes into SONAR_TOKEN for the steps below.
+      - name: Sign in to SonarQube Cloud
+        uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2
+        with:
+          project-key: ${{ env.SONAR_PROJECT }}
 
       - name: Fetch the findings
-        if: steps.token.outputs.present == 'true'
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
           set -euo pipefail
           mkdir -p sonar-export
@@ -61,7 +57,7 @@ jobs:
           get() {
             local path=$1
             shift
-            local args=()
+            local args=(--data-urlencode "organization=$SONAR_ORG")
             for param in "$@"; do args+=(--data-urlencode "$param"); done
             if [ -n "$SONAR_BRANCH" ]; then args+=(--data-urlencode "branch=$SONAR_BRANCH"); fi
             curl --silent --show-error --fail-with-body --get \
@@ -114,7 +110,6 @@ jobs:
           rm -f page.json pages.ndjson
 
       - name: Summarise
-        if: steps.token.outputs.present == 'true'
         run: |
           {
             echo "### Sonar findings for $SONAR_PROJECT"
@@ -134,7 +129,6 @@ jobs:
       # Not every client that can read a job log can download an artifact, so
       # each finding is also printed here, one JSON object per line.
       - name: List the findings in the log
-        if: steps.token.outputs.present == 'true'
         run: |
           jq -r '.[] | "SONAR_ISSUE " + ({rule, severity, type, file: (.component | sub("^[^:]*:"; "")), line, message, effort, tags} | tojson)' \
             sonar-export/issues.json
@@ -145,7 +139,6 @@ jobs:
 
       # Actions are pinned to exact commits; the comment gives the release.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.token.outputs.present == 'true'
         with:
           name: sonar-export
           path: sonar-export/

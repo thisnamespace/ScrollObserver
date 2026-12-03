@@ -1,0 +1,55 @@
+name: Factory spec
+description: A piece of work for a factory run to build. Add the factory:ready label when it is complete.
+title: "Spec: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A run builds only what this spec asks for, and only after the owner adds `factory:ready`. If a field is unclear, the run asks one question here and stops.
+  - type: textarea
+    id: habit
+    attributes:
+      label: Habit
+      description: The leadership habit this build shows, in one sentence.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Outcome
+      description: What exists when the work is done.
+    validations:
+      required: true
+  - type: textarea
+    id: checks
+    attributes:
+      label: Checks
+      description: The commands that must pass, and what each should print.
+      render: sh
+    validations:
+      required: true
+  - type: textarea
+    id: reads-writes-sends
+    attributes:
+      label: Reads, writes and sends
+      description: What the change touches on disk and on the network.
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Out of scope
+      description: What the run must leave alone.
+    validations:
+      required: true
+  - type: dropdown
+    id: site-page
+    attributes:
+      label: Site page
+      description: Does thisnamespace.com need a page for this?
+      options:
+        - "No"
+        - "Yes, a new page"
+        - "Yes, a change to an existing page"
+    validations:
+      required: true

@@ -41,14 +41,32 @@ jobs:
       # one can be an older default that is no longer scanned.
       SONAR_BRANCH: ${{ inputs.branch || 'main' }}
     steps:
+      # Pull requests from forks and from Dependabot run with read-only
+      # permissions, so they cannot get the OIDC token the sign-in needs. Skip
+      # with a notice there, as the scan does, so a change to this file from
+      # either does not fail for a reason it cannot fix.
+      - name: Check this run can sign in to SonarQube Cloud
+        id: token
+        env:
+          FROM_FORK: ${{ github.event.pull_request.head.repo.fork }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          if [ "$FROM_FORK" = "true" ] || [ "$AUTHOR" = "dependabot[bot]" ]; then
+            echo "::notice title=Sonar export skipped::Pull requests from forks and from Dependabot cannot sign in to SonarQube Cloud."
+          else
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          fi
+
       # Signs in through GitHub's OIDC token, so no secret is stored. The
       # short-lived token goes into SONAR_TOKEN for the steps below.
       - name: Sign in to SonarQube Cloud
+        if: steps.token.outputs.present == 'true'
         uses: SonarSource/sonarqube-auth-action@b372e2c2930aadfcc4f4399446da1e12772709ad # v1.2
         with:
           project-key: ${{ env.SONAR_PROJECT }}
 
       - name: Fetch the findings
+        if: steps.token.outputs.present == 'true'
         run: |
           set -euo pipefail
           mkdir -p sonar-export
@@ -110,6 +128,7 @@ jobs:
           rm -f page.json pages.ndjson
 
       - name: Summarise
+        if: steps.token.outputs.present == 'true'
         run: |
           {
             echo "### Sonar findings for $SONAR_PROJECT"
@@ -129,6 +148,7 @@ jobs:
       # Not every client that can read a job log can download an artifact, so
       # each finding is also printed here, one JSON object per line.
       - name: List the findings in the log
+        if: steps.token.outputs.present == 'true'
         run: |
           jq -r '.[] | "SONAR_ISSUE " + ({rule, severity, type, file: (.component | sub("^[^:]*:"; "")), line, message, effort, tags} | tojson)' \
             sonar-export/issues.json
@@ -139,6 +159,7 @@ jobs:
 
       # Actions are pinned to exact commits; the comment gives the release.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.token.outputs.present == 'true'
         with:
           name: sonar-export
           path: sonar-export/

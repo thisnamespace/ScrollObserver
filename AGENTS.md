@@ -15,6 +15,12 @@ Without the skill, follow its main rules:
 
 Run `npm test`, which builds first, and `npm run typecheck` before each commit.
 
+## Commits
+
+Commit subjects follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), as `type(scope): Subject`, so the changelog can be built from the history. The types are `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` and `revert`, and the scope is optional. The subject starts with a capital letter, says what the commit does ("Add", not "Added") and has no full stop. Pull request titles use the same format.
+
+Use `feat` or `fix` for anything an app using the package would notice, such as `fix(hook): Disconnect the observer on unmount`. A breaking change has `!` before the colon and a `BREAKING CHANGE:` footer that says what breaks. The backwards compatibility rule below still decides whether it may be made.
+
 ## Backwards compatibility
 
 This is a published npm package, so this rule matters most here. The package ships `index.js` and `index.d.ts`. The component's props, the `useScrollObserver` hook and their types keep their names, defaults and behaviour. React `^16.8.6` to 19 stays supported, and CI tests each major version. A breaking change needs the owner to ask for it and a new major version.

@@ -1,0 +1,23 @@
+name: Factory checks
+
+# Runs the factory's checks from thisnamespace/factory, pinned to one commit:
+# the commit messages on every pull request, the factory change check on
+# pull requests from factory/ branches, and removing the factory labels when
+# an issue closes. Keep factory-ref the same as the commit on the uses line.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  issues:
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  factory:
+    permissions:
+      contents: read
+      issues: write
+    uses: thisnamespace/factory/.github/workflows/checks.yml@08b1ac1d4e86a8617d5093779fe796b0635ff330 # main on 4 Dec 2026
+    with:
+      factory-ref: 08b1ac1d4e86a8617d5093779fe796b0635ff330

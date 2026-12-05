@@ -18,6 +18,6 @@ jobs:
     permissions:
       contents: read
       issues: write
-    uses: thisnamespace/factory/.github/workflows/checks.yml@08b1ac1d4e86a8617d5093779fe796b0635ff330 # main on 4 Dec 2026
+    uses: thisnamespace/factory/.github/workflows/checks.yml@4465778edb91c95631b0ed0e957d839564e66c4e # main on 5 Dec 2026
     with:
-      factory-ref: 08b1ac1d4e86a8617d5093779fe796b0635ff330
+      factory-ref: 4465778edb91c95631b0ed0e957d839564e66c4e

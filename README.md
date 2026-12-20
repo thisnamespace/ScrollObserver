@@ -108,6 +108,16 @@ It takes `callback`, `loadMore`, `root`, `rootMargin`, `threshold` and `recheckK
 - `loadMore` defaults to `true`, so `useScrollObserver({ callback })` works without it.
 - The callback always fires once each time the element comes into view, whatever its height.
 
+## What it reads, writes and sends
+
+| | |
+| --- | --- |
+| Reads | Whether its own element is in view, from the browser's `IntersectionObserver`. Nothing else on the page |
+| Writes | Nothing. No storage, no cookies, no global state. It renders one empty `div` (the component) or watches the element you attach its ref to (the hook) |
+| Sends | Nothing. It makes no network requests. Whatever your callback fetches is up to your app |
+
+In a browser without `IntersectionObserver`, or during server rendering, it does nothing and the callback never fires.
+
 ## Release History
 * 0.2.0
     * New `useScrollObserver` hook

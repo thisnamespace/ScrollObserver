@@ -1,7 +1,7 @@
 const pkg = require("./package.json");
 const path = require("node:path");
 const libraryName = pkg.name;
-module.exports = {
+const umd = {
   // Keep the published bundle ES5, as it was with the previous toolchain
   target: ["web", "es5"],
   entry: path.join(__dirname, "./src/index.tsx"),
@@ -47,3 +47,29 @@ module.exports = {
     }
   }
 };
+
+// The same build as an ES module, index.mjs, for `import`. React stays
+// external. It is imported as a namespace and its default export is used,
+// because React before 16.13 is CommonJS only and Node's ES module loader
+// cannot find named exports such as useRef in it. environment.module lets
+// webpack write import and export statements while the target stays ES5.
+const esm = {
+  target: umd.target,
+  entry: umd.entry,
+  module: umd.module,
+  resolve: umd.resolve,
+  experiments: { outputModule: true },
+  output: {
+    path: umd.output.path,
+    filename: "index.mjs",
+    module: true,
+    environment: { module: true },
+    library: { type: "module" }
+  },
+  externalsType: "module",
+  externals: {
+    react: ["react", "default"]
+  }
+};
+
+module.exports = [umd, esm];

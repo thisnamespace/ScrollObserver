@@ -3,16 +3,34 @@
   "version": "0.2.0",
   "description": "Turn any container into an infinite scroll container or fire a function when reaching a particular part of a web page.",
   "main": "index.js",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./index.d.mts",
+        "default": "./index.mjs"
+      },
+      "require": {
+        "types": "./index.d.ts",
+        "default": "./index.js"
+      }
+    },
+    "./index.js": "./index.js",
+    "./package.json": "./package.json",
+    "./index": "./index.js",
+    "./*": "./*"
+  },
   "files": [
     "index.js",
-    "index.d.ts"
+    "index.d.ts",
+    "index.mjs",
+    "index.d.mts"
   ],
   "sideEffects": false,
   "scripts": {
     "test": "npm run build && node --test",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "start": "webpack --watch --mode=production",
-    "build": "webpack --mode=production && tsc -p tsconfig.json",
+    "build": "webpack --mode=production && tsc -p tsconfig.json && node -e \"require('node:fs').copyFileSync('index.d.ts', 'index.d.mts')\"",
     "prepublishOnly": "npm run build"
   },
   "repository": {

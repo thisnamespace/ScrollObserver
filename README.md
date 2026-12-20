@@ -109,6 +109,11 @@ It takes `callback`, `loadMore`, `root`, `rootMargin`, `threshold` and `recheckK
 - The callback always fires once each time the element comes into view, whatever its height.
 
 ## Release History
+* Unreleased
+    * `import` now gets an ES module build, `index.mjs`, with its own types in `index.d.mts`
+    * `require` still gets `index.js`, unchanged
+    * Under Node's ES module loader, the default import is now the component. Before, it was the whole module object, so code that used `.default` on it as a workaround should drop that
+    * Deep imports, such as `@thisnamespace/scrollobserver/index.js`, still work
 * 0.2.0
     * New `useScrollObserver` hook
     * New optional `oncePerVisit` prop
@@ -134,7 +139,7 @@ Distributed under the MIT license. See ``LICENSE`` for more information.
 
 ## Contributing
 
-The source is TypeScript, in `src/index.tsx`. `npm run build` writes the published `index.js` (with Babel, through webpack) and `index.d.ts` (with `tsc`). Both are committed, and CI fails if they don't match the source. `npm run typecheck` checks the types without writing anything, and `npm test` builds and runs the tests.
+The source is TypeScript, in `src/index.tsx`. `npm run build` writes the four published files: `index.js` and the ES module build `index.mjs` (with Babel, through webpack), `index.d.ts` (with `tsc`) and `index.d.mts`, a copy of `index.d.ts`. All four are committed, and CI fails if they don't match the source. `npm run typecheck` checks the types without writing anything, and `npm test` builds and runs the tests.
 
 1. Fork it (<https://github.com/thisnamespace/ScrollObserver/fork>)
 2. Create your feature branch (`git checkout -b feature/fooBar`)

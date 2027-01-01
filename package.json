@@ -46,7 +46,7 @@
     "react-test-renderer": "^16.14.0",
     "typescript": "^7.0.2",
     "webpack": "^5.113.0",
-    "webpack-cli": "^7.3.1"
+    "webpack-cli": "^8.0.0"
   },
   "types": "index.d.ts"
 }
